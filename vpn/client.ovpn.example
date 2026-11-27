@@ -1,0 +1,7 @@
+# Replace with your real OpenVPN profile saved as vpn/client.ovpn (gitignored).
+# Requirements: inline certs/keys (<ca>, <cert>, <key>), no auth-user-pass prompt,
+# and `remote` must be an IP address (hostnames can't resolve once the kill switch blocks DNS).
+client
+dev tun
+proto udp
+remote 203.0.113.10 1194

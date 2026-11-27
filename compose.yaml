@@ -1,0 +1,30 @@
+services:
+  vpn:
+    build: ./vpn
+    restart: unless-stopped
+    dns: [1.1.1.1, 8.8.8.8]
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun]
+    volumes: ["./vpn/client.ovpn:/vpn/client.ovpn:ro"]
+    ports:  # cliproxy shares this netns, so its ports are published here; the rest are OAuth login callbacks
+      - "127.0.0.1:8317:8317"
+      - "127.0.0.1:54545:54545"
+      - "127.0.0.1:1455:1455"
+      - "127.0.0.1:8085:8085"
+      - "127.0.0.1:51121:51121"
+    healthcheck:
+      test: ["CMD-SHELL", "ip addr show tun0 | grep -q 'inet '"]
+      interval: 5s
+      retries: 12
+      start_period: 10s
+
+  cliproxy:
+    image: eceasy/cli-proxy-api:latest
+    restart: unless-stopped
+    network_mode: service:vpn
+    depends_on:
+      vpn: {condition: service_healthy, restart: true}
+    volumes:
+      - ./data/config.yaml:/CLIProxyAPI/config.yaml
+      - ./data/auth:/root/.cli-proxy-api
+      - ./data/plugins:/CLIProxyAPI/plugins
