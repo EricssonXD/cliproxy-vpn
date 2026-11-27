@@ -13,6 +13,6 @@ for ipt in iptables ip6tables; do
     $ipt -A OUTPUT -o tun+ -j ACCEPT
     $ipt -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 done
-iptables -A INPUT -i eth0 -p tcp -m multiport --dports 8317,54545,1455,8085,51121 -j ACCEPT   # API + OAuth login callbacks
+iptables -A INPUT -i eth0 -p tcp -m multiport --dports 8317,8080,54545,1455,8085,51121 -j ACCEPT   # API, keeper (reached by caddy) + OAuth login callbacks
 iptables -A OUTPUT -o eth0 -p "${PROTO:-udp}" -d "$HOST" --dport "${PORT:-1194}" -j ACCEPT
 exec openvpn --config $CONF

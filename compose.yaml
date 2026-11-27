@@ -6,8 +6,7 @@ services:
     cap_add: [NET_ADMIN]
     devices: [/dev/net/tun]
     volumes: ["./vpn/client.ovpn:/vpn/client.ovpn:ro"]
-    ports:  # cliproxy shares this netns, so its ports are published here; the rest are OAuth login callbacks
-      - "127.0.0.1:8317:8317"
+    ports:  # cliproxy and keeper share this netns; these are the OAuth login callbacks (the API itself is published by caddy)
       - "127.0.0.1:54545:54545"
       - "127.0.0.1:1455:1455"
       - "127.0.0.1:8085:8085"
@@ -28,3 +27,26 @@ services:
       - ./data/config.yaml:/CLIProxyAPI/config.yaml
       - ./data/auth:/root/.cli-proxy-api
       - ./data/plugins:/CLIProxyAPI/plugins
+
+  keeper:
+    image: ghcr.io/willxup/cpa-usage-keeper:latest
+    restart: unless-stopped
+    network_mode: service:vpn  # same tunnel + kill switch; reaches cliproxy on 127.0.0.1
+    depends_on:
+      vpn: {condition: service_healthy, restart: true}
+    environment:
+      TZ: ${KEEPER_TZ:-UTC}
+      CPA_BASE_URL: http://127.0.0.1:8317
+      CPA_MANAGEMENT_KEY: ${MANAGEMENT_KEY:?run ./setup.sh first}
+      LOGIN_PASSWORD: ${KEEPER_PASSWORD:?run ./setup.sh first}
+      AUTH_ENABLED: "true"
+      APP_BASE_PATH: /keeper
+    volumes:
+      - ./data/keeper:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [vpn]
+    ports: ["127.0.0.1:8317:8317"]  # API, management panel and /keeper/ all on one origin
+    volumes: ["./caddy/Caddyfile:/etc/caddy/Caddyfile:ro"]

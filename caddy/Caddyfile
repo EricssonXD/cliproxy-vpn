@@ -1,0 +1,12 @@
+# One origin for the CPA panel (/) and Keeper (/keeper/) so the embedded login works without third-party cookies.
+# No path stripping: Keeper runs with APP_BASE_PATH=/keeper and expects the prefix.
+:8317 {
+	handle /keeper/* {
+		reverse_proxy vpn:8080 {
+			flush_interval -1 # Keeper's request-events page streams SSE
+		}
+	}
+	handle {
+		reverse_proxy vpn:8317
+	}
+}
